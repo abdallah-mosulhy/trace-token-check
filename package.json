@@ -1,0 +1,39 @@
+{
+  "name": "trace-token-check",
+  "version": "1.0.0",
+  "description": "Inspect duplicate GenAI token counts in OTLP JSON. Reproduce nested counters with synthetic IDs, offline.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": "github:abdallah-mosulhy/trace-token-check",
+  "homepage": "https://abdallah-mosulhy.github.io/trace-token-check/",
+  "bin": {
+    "trace-token-check": "./cli.mjs"
+  },
+  "exports": "./audit.mjs",
+  "files": [
+    "otlp.mjs",
+    "audit.mjs",
+    "cli.mjs",
+    "README.ar.md",
+    "index.html",
+    "example.json",
+    "SKILL.md"
+  ],
+  "scripts": {
+    "test": "node --test audit.test.mjs otlp.test.mjs",
+    "build": "node build.mjs"
+  },
+  "keywords": [
+    "opentelemetry",
+    "otel",
+    "genai",
+    "llm",
+    "otlp",
+    "ai-agents",
+    "token-usage",
+    "observability"
+  ]
+}

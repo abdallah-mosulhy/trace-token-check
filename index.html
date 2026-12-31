@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Trace Token Check · Local OTLP inspector</title>
+<style>* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  --bg: #111719;
+  --panel: #192224;
+  --line: #303c3e;
+  --light: #edf2ed;
+  --soft: #b3c0c0;
+  --accent: #ffa279;
+  --mint: #9ce6ca;
+  --mono: "SFMono-Regular", Consolas, monospace;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  color: var(--light);
+  background: var(--bg);
+  font:
+    15px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+.shell {
+  width: min(94%, 1160px);
+  margin: auto;
+}
+header {
+  border-bottom: 1px solid var(--line);
+  background: #141c1f;
+}
+.bar,
+.brand,
+nav,
+.headline,
+.buttons,
+.caption,
+.row,
+.actions,
+.export,
+.kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.bar {
+  min-height: 67px;
+}
+.brand {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.55px;
+  gap: 10px;
+}
+nav {
+  gap: 24px;
+}
+nav span {
+  font-size: 13px;
+  color: var(--mint);
+}
+nav span:before {
+  display: inline-block;
+  content: "";
+  background: currentColor;
+  padding: 3px;
+  border-radius: 9px;
+  margin-right: 7px;
+  vertical-align: middle;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+a:hover {
+  text-decoration: underline;
+}
+button,
+select,
+.file {
+  color: inherit;
+  background: #202b2e;
+  border-radius: 7px;
+  line-height: 1.4;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #405054;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+button:hover,
+.file:hover {
+  filter: brightness(1.14);
+}
+button:focus-visible,
+a:focus-visible,
+.file:focus-within,
+select:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.file {
+  position: relative;
+  overflow: hidden;
+}
+input {
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  position: absolute;
+  opacity: 0;
+}
+.file,
+#fixture {
+  background: var(--accent);
+  color: #2d1912;
+  border: 1px solid transparent;
+}
+.drag {
+  outline: 2px dashed var(--accent);
+  outline-offset: 6px;
+}
+#drop {
+  margin: 30px 0 20px;
+}
+.headline {
+  align-items: flex-end;
+}
+.buttons {
+  gap: 9px;
+  flex-shrink: 0;
+}
+.kicker,
+.labels,
+#position {
+  font: 600 11px/1.55 var(--mono);
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+#source,
+#position {
+  color: var(--accent);
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(32px, 3.6vw, 46px);
+  letter-spacing: -1.7px;
+  line-height: 1.15;
+  margin: 5px 0 7px;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+p,
+.caption,
+footer {
+  color: var(--soft);
+}
+#hint {
+  font-size: 13px;
+  margin-top: 8px;
+}
+#error {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  border-radius: 9px;
+  padding: 19px;
+}
+.totals,
+.grid {
+  display: grid;
+  gap: 15px;
+}
+.totals {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+section {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 13px;
+  padding: 19px 22px;
+  min-width: 0;
+}
+.totals strong {
+  display: block;
+  font: 550 clamp(30px, 3.1vw, 44px)/1.25 var(--mono);
+  letter-spacing: -2px;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.totals strong.long {
+  font-size: 24px;
+  letter-spacing: -0.8px;
+}
+.totals p,
+.export p,
+.note {
+  font-size: 13px;
+}
+#all {
+  color: var(--accent);
+}
+.what {
+  background: #173832;
+  border-color: #346150;
+}
+.what strong,
+.what .kicker {
+  color: var(--mint);
+}
+.caption {
+  margin: 17px 1px;
+  font-size: 13px;
+}
+#counts {
+  font: 13px var(--mono);
+  color: #eef6f2;
+}
+.grid {
+  grid-template-columns: 1.75fr 1fr;
+  align-items: stretch;
+}
+#filters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+#filters button {
+  padding: 6px 11px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--soft);
+}
+#filters button[aria-pressed="true"] {
+  background: #344344;
+  color: white;
+  border-color: #475756;
+}
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19% 19% 23%;
+  column-gap: 6px;
+  align-items: center;
+  padding: 10px;
+}
+.cols span:nth-child(2),
+.cols span:nth-child(3) {
+  text-align: right;
+}
+.cols span:last-child {
+  text-align: right;
+}
+#rows button {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-top-color: var(--line);
+  border-radius: 0;
+  background: none;
+  font: 14px/1.45 var(--mono);
+  min-height: 43px;
+}
+#rows button[aria-pressed="true"] {
+  background: #2a383a;
+  border-color: #78928e;
+  border-radius: 7px;
+}
+#rows button:hover {
+  background: #243235;
+}
+#rows p {
+  margin: 25px 0;
+}
+.cols span {
+  overflow-wrap: anywhere;
+}
+.signal {
+  font:
+    500 12px/1.35 "Segoe UI",
+    sans-serif;
+}
+.warn {
+  color: #ffba8a;
+}
+.ok {
+  color: var(--mint);
+}
+.muted {
+  color: var(--soft);
+}
+.branch {
+  display: inline-block;
+  color: #799b94;
+  padding-right: 6px;
+}
+#why {
+  margin-top: 15px;
+  padding: 13px;
+  border-radius: 7px;
+  background: #243032;
+  font-size: 14px;
+}
+#proof {
+  font: 13px/1.6 var(--mono);
+  overflow-wrap: anywhere;
+}
+#proof button {
+  font: 13px var(--mono);
+  padding: 4px 8px;
+  margin: 9px 4px 0 0;
+  color: var(--mint);
+}
+#proof p {
+  margin: 10px 0;
+}
+#values {
+  margin: 15px 0;
+}
+.kv {
+  font-size: 13px;
+  color: var(--soft);
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.kv b {
+  color: white;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  text-align: right;
+}
+.actions {
+  gap: 8px;
+  justify-content: start;
+  margin: 8px 0 13px;
+}
+.actions button {
+  flex: auto;
+  padding: 9px;
+}
+#toggle {
+  background: var(--mint);
+  color: #102d27;
+  width: 100%;
+  border: none;
+}
+.export {
+  margin: 16px 0;
+}
+.export p {
+  margin-top: 4px;
+  max-width: 68ch;
+}
+footer {
+  padding-bottom: 32px;
+  font-size: 12px;
+}
+footer a {
+  color: var(--mint);
+}
+.paging {
+  margin-top: 10px;
+  font-size: 13px;
+}
+@media (max-width: 940px) {
+  .grid {
+    grid-template-columns: 1.4fr 1fr;
+  }
+  section {
+    padding: 15px;
+  }
+  .caption {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cols {
+    grid-template-columns: minmax(0, 1fr) 19% 19% 24%;
+    padding: 8px 5px;
+  }
+  #rows button {
+    font-size: 13px;
+  }
+  .signal {
+    font-size: 11px;
+  }
+  .labels {
+    font-size: 10px;
+  }
+  .totals strong.long {
+    font-size: 18px;
+  }
+  .headline {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .export {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .totals {
+    gap: 8px;
+  }
+  nav span {
+    display: none;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .totals section {
+    padding: 12px;
+  }
+  .totals p {
+    font-size: 12px;
+  }
+  .kicker {
+    font-size: 10px;
+  }
+  .totals strong {
+    font-size: 26px;
+  }
+  .headline {
+    align-items: flex-start;
+  }
+  .buttons {
+    flex-wrap: wrap;
+  }
+  #drop {
+    margin-top: 18px;
+  }
+  #filters button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  #rows button {
+    min-height: 43px;
+  }
+}
+@media (max-width: 530px) {
+  .totals {
+    grid-template-columns: 1fr;
+  }
+  .totals section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 5px;
+    align-items: center;
+  }
+  .totals p {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .totals strong {
+    grid-column: 2;
+    grid-row: 1/3;
+    text-align: right;
+  }
+  .brand {
+    font-size: 16px;
+    gap: 5px;
+  }
+  nav a {
+    font-size: 13px;
+  }
+  .labels {
+    letter-spacing: 0;
+    font-size: 9px;
+  }
+  section {
+    padding: 12px;
+  }
+  .cols {
+    grid-template-columns: 29% 19% 19% minmax(0, 1fr);
+    gap: 4px;
+  }
+  .bar {
+    min-height: 56px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  .tree select {
+    padding: 6px;
+    max-width: 48%;
+  }
+  #rows button {
+    font-size: 12px;
+  }
+  .signal {
+    font-size: 11px;
+  }
+  #filters {
+    gap: 1px;
+  }
+  .buttons button,
+  .file {
+    padding: 8px 11px;
+  }
+  .caption {
+    font-size: 12px;
+  }
+}
+</style>
+</head>
+<body>
+<header><div class="shell bar">
+<div class="brand"><svg width="33" height="33" viewBox="0 0 34 34" fill="none" aria-hidden="true"><g stroke="#fb9870" stroke-width="3" stroke-linecap="round"><path d="M6 6v14q0 6 6 6h12M6 13h18"/><circle cx="26" cy="13" r="3"/><circle cx="26" cy="26" r="3"/></g></svg>Trace Token Check</div>
+<nav><span>Local processing</span><a href="https://github.com/abdallah-mosulhy/trace-token-check">GitHub ↗</a></nav></div></header>
+<main class="shell">
+<div id="drop">
+<div class="headline"><div><div class="kicker" id="source">SYNTHETIC EXAMPLE</div><h1>Where did the tokens go?</h1>
+<p>Inspect nested agent calls and test what happens when you count each layer.</p></div>
+<div class="buttons"><button id="reset">Example</button><label class="file">Open OTLP file<input id="upload" type="file" accept=".ndjson,.json,.jsonl,application/json"></label></div></div>
+<p id="hint">Drop OTLP JSON or NDJSON here · 32 MiB max · Files stay in this tab</p>
+</div>
+<div id="error" role="alert" hidden></div>
+<div id="view">
+<div class="totals">
+<section><div class="kicker">All counters added</div><strong id="all"></strong><p id="double"></p></section>
+<section><div class="kicker">Input + output</div><strong id="reported"></strong><p id="split"></p></section>
+<section class="what"><div class="kicker">Your scenario</div><strong id="adjusted" aria-live="polite"></strong><p id="choice"></p></section>
+</div>
+<div class="caption"><span id="counts"></span><span>Equal counts can be coincidental. Verify each parent before excluding it.</span></div>
+<div class="grid">
+<section class="tree">
+<div class="row"><h2>Span tree</h2><select id="trace" aria-label="Filter traces"></select></div>
+<div id="filters"><button id="every">All spans</button><button id="matches">Parent matches</button><button id="issues">Warnings</button></div>
+<div class="cols labels"><span>Span</span><span>Input</span><span>Output</span><span>Signal</span></div>
+<div id="rows"></div>
+<div class="row paging" id="paging" hidden><button id="prev">Previous</button><span id="range"></span><button id="next">Next</button></div>
+</section>
+<section class="inspector">
+<div class="row"><h2 id="current"></h2><span id="position"></span></div>
+<div id="why"></div>
+<div id="proof"></div>
+<div id="values"></div>
+<button id="toggle" hidden>Exclude parent</button>
+<div class="actions"><button id="simulate">Try all matches</button><button id="clear">Clear</button></div>
+<p class="note">The scenario changes the sum across every trace. Your file stays unchanged.</p>
+</section>
+</div>
+<section class="export">
+<div><h2>Build a smaller bug report</h2><p>Download a minimal fixture with generated IDs, the span structure and token counts. Review these details before sharing.</p></div>
+<div class="buttons"><button id="report">Report JSON</button><button id="fixture">OTLP fixture ↓</button></div>
+</section>
+</div>
+<footer>Cache reads and writes normally sit inside input tokens. Reasoning normally sits inside output. A partial trace can distort any sum. No price or billing estimate. <a href="https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/">OpenTelemetry conventions ↗</a></footer>
+</main>
+<script>/*
+MIT License
+
+Copyright (c) 2026 Abdallah Mosulhy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+*/
+(()=>{
+const demo={"resourceSpans":[{"scopeSpans":[{"spans":[{"traceId":"00000000000000000000000000000001","spanId":"0000000000000001","name":"Synthetic 1","attributes":[{"key":"gen_ai.usage.input_tokens","value":{"intValue":"2400"}},{"key":"gen_ai.usage.output_tokens","value":{"intValue":"600"}}]},{"traceId":"00000000000000000000000000000001","spanId":"0000000000000002","parentSpanId":"0000000000000001","name":"Synthetic 2","attributes":[]},{"traceId":"00000000000000000000000000000001","spanId":"0000000000000003","parentSpanId":"0000000000000002","name":"Synthetic 3","attributes":[{"key":"gen_ai.usage.input_tokens","value":{"intValue":"1600"}},{"key":"gen_ai.usage.output_tokens","value":{"intValue":"400"}}]},{"traceId":"00000000000000000000000000000001","spanId":"0000000000000004","parentSpanId":"0000000000000003","name":"Synthetic 4","attributes":[{"key":"gen_ai.usage.input_tokens","value":{"intValue":"1000"}},{"key":"gen_ai.usage.output_tokens","value":{"intValue":"250"}},{"key":"gen_ai.usage.cache_read.input_tokens","value":{"intValue":"600"}},{"key":"gen_ai.usage.cache_creation.input_tokens","value":{"intValue":"0"}},{"key":"gen_ai.usage.reasoning.output_tokens","value":{"intValue":"50"}}]},{"traceId":"00000000000000000000000000000001","spanId":"0000000000000005","parentSpanId":"0000000000000003","name":"Synthetic 5","attributes":[{"key":"gen_ai.usage.input_tokens","value":{"intValue":"600"}},{"key":"gen_ai.usage.output_tokens","value":{"intValue":"150"}},{"key":"gen_ai.usage.cache_read.input_tokens","value":{"intValue":"200"}},{"key":"gen_ai.usage.cache_creation.input_tokens","value":{"intValue":"0"}},{"key":"gen_ai.usage.reasoning.output_tokens","value":{"intValue":"50"}}]},{"traceId":"00000000000000000000000000000001","spanId":"0000000000000006","parentSpanId":"0000000000000001","name":"Synthetic 6","attributes":[{"key":"gen_ai.usage.input_tokens","value":{"intValue":"800"}},{"key":"gen_ai.usage.output_tokens","value":{"intValue":"200"}},{"key":"gen_ai.usage.cache_read.input_tokens","value":{"intValue":"300"}},{"key":"gen_ai.usage.cache_creation.input_tokens","value":{"intValue":"100"}},{"key":"gen_ai.usage.reasoning.output_tokens","value":{"intValue":"100"}}]},{"traceId":"00000000000000000000000000000001","spanId":"0000000000000007","parentSpanId":"0000000000000001","name":"Synthetic 7","attributes":[]}]}]}]};
+/** Read only the fields needed for trace structure and token accounting. */
+class TraceError extends Error {}
+function check(ok, msg) {
+  if (!ok) throw new TraceError(msg);
+}
+function documents(text) {
+  check(
+    typeof text === "string" && text.length <= 32 * 1024 * 1024,
+    "Expected up to 32 Mi characters of OTLP JSON.",
+  );
+  const source = text.trim();
+  check(source.length, "Empty trace.");
+  try {
+    const obj = JSON.parse(source);
+    return Array.isArray(obj) ? obj : [obj];
+  } catch {
+    const out = [];
+    for (const [i, line] of source.split(/\r?\n/).entries()) {
+      if (!line.trim()) continue;
+      try {
+        out.push(JSON.parse(line));
+      } catch {
+        throw new TraceError("Invalid JSON or NDJSON at line " + (i + 1) + ".");
+      }
+    }
+    return out;
+  }
+}
+
+function id(value, size, pos) {
+  check(
+    typeof value === "string" &&
+      value.length === size &&
+      /^[\da-f]+$/i.test(value) &&
+      !/^0+$/.test(value),
+    pos + " invalid OTLP identifier",
+  );
+  return value.toLowerCase();
+}
+function count(value, pos) {
+  check(
+    typeof value === "number" ||
+      (typeof value === "string" && /^(0|[1-9]\d*)$/.test(value)),
+    pos + " invalid token count",
+  );
+  const n = Number(value);
+  check(Number.isSafeInteger(n) && n >= 0, pos + " unsafe token count");
+  return n;
+}
+const counters = new Map([
+  ["gen_ai.usage.input_tokens", "input"],
+  ["gen_ai.usage.output_tokens", "output"],
+  ["gen_ai.usage.prompt_tokens", "input"],
+  ["gen_ai.usage.completion_tokens", "output"],
+  ["gen_ai.usage.cache_read.input_tokens", "cacheRead"],
+  ["gen_ai.usage.cache_creation.input_tokens", "cacheWrite"],
+  ["gen_ai.usage.reasoning.output_tokens", "reasoning"],
+]);
+function usage(attrs, pos) {
+  const counts = {},
+    seen = new Set();
+  check(Array.isArray(attrs), pos + " malformed attributes");
+  for (const attr of attrs) {
+    check(typeof attr?.key === "string", pos + " invalid attribute");
+    const key = counters.get(attr.key);
+    if (!key) continue;
+    check(!seen.has(attr.key), pos + " duplicate usage attribute");
+    seen.add(attr.key);
+    const n = count(attr.value?.intValue, pos);
+    check(
+      counts[key] === undefined || counts[key] === n,
+      pos + " conflicting token aliases",
+    );
+    if (counts[key] !== undefined) counts[key + "Alias"] = true;
+    counts[key] = n;
+  }
+  return counts;
+}
+function array(value, label) {
+  check(Array.isArray(value), "Expected OTLP " + label);
+  return value;
+}
+
+function readTrace(text) {
+  const byId = new Map(),
+    traces = new Map(),
+    rows = [],
+    parents = [];
+  for (const document of documents(text)) {
+    for (const resource of array(document?.resourceSpans, "resourceSpans")) {
+      for (const scope of array(resource?.scopeSpans, "scopeSpans")) {
+        for (const span of array(scope?.spans, "spans")) {
+          const row = rows.length + 1,
+            pos = "Span " + row + ":";
+          check(row <= 100000, "Maximum 100000 spans.");
+          const trace = id(span?.traceId, 32, pos),
+            key = trace + ":" + id(span?.spanId, 16, pos);
+          check(!byId.has(key), pos + " duplicate trace and span id");
+          if (!traces.has(trace)) traces.set(trace, traces.size + 1);
+          byId.set(key, row);
+          const parent =
+            span.parentSpanId === undefined || span.parentSpanId === ""
+              ? null
+              : trace + ":" + id(span.parentSpanId, 16, pos);
+          parents.push(parent);
+          rows.push({
+            row,
+            trace: traces.get(trace),
+            ...usage(span.attributes === undefined ? [] : span.attributes, pos),
+          });
+        }
+      }
+    }
+  }
+  check(rows.length > 0, "No spans in supplied exports.");
+  for (const [i, parent] of parents.entries()) {
+    rows[i].parent = byId.get(parent) ?? null;
+    rows[i].orphan = parent !== null && !byId.has(parent);
+  }
+  // Iterative three-color walk so deeply nested exports cannot overflow the stack.
+  const colors = new Uint8Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    if (colors[i]) continue;
+    const trail = [];
+    let j = i;
+    while (j >= 0 && colors[j] === 0) {
+      colors[j] = 1;
+      trail.push(j);
+      j = (rows[j].parent ?? 0) - 1;
+    }
+    check(j < 0 || colors[j] !== 1, "Parent cycle in trace.");
+    for (const k of trail) colors[k] = 2;
+  }
+  return rows;
+}
+
+function add(...numbers) {
+  let sum = 0;
+  for (const value of numbers) {
+    sum += value ?? 0;
+    if (!Number.isSafeInteger(sum))
+      throw new TraceError("Sum exceeds the safe integer range.");
+  }
+  return sum;
+}
+
+function blank() {
+  return {
+    spans: 0,
+    metered: 0,
+    partial: 0,
+    warnings: 0,
+    input: 0,
+    output: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+    reasoning: 0,
+    withSubsets: 0,
+    reported: 0,
+    candidates: 0,
+    ifRollups: 0,
+  };
+}
+
+function accumulate(target, row) {
+  target.spans++;
+  if (row.warnings.length) target.warnings++;
+  if (!row.metered) return;
+  target.metered++;
+  if (!row.complete) target.partial++;
+  for (const field of [
+    "input",
+    "output",
+    "cacheRead",
+    "cacheWrite",
+    "reasoning",
+  ])
+    target[field] = add(target[field], row[field]);
+  target.reported = add(target.input, target.output);
+  target.withSubsets = add(
+    target.reported,
+    target.cacheRead,
+    target.cacheWrite,
+    target.reasoning,
+  );
+  if (row.candidate) target.candidates++;
+  else target.ifRollups = add(target.ifRollups, row.input, row.output);
+}
+
+/** Inspect one OTLP JSON export, array of exports, or newline-delimited stream. */
+function audit(text) {
+  const rows = readTrace(text);
+  const children = rows.map(() => []);
+  const order = [];
+  for (const row of rows) {
+    row.metered = [
+      "input",
+      "output",
+      "cacheRead",
+      "cacheWrite",
+      "reasoning",
+    ].some((key) => row[key] !== undefined);
+    row.complete = row.input !== undefined && row.output !== undefined;
+    row.warnings = [];
+    row.nearest = [];
+    row.candidate = false;
+    if (row.orphan) row.warnings.push("missing-parent");
+    if (row.inputAlias || row.outputAlias)
+      row.warnings.push("same-counter-alias");
+    if (row.metered && !row.complete) row.warnings.push("partial-usage");
+    if (
+      row.input !== undefined &&
+      add(row.cacheRead, row.cacheWrite) > row.input
+    )
+      row.warnings.push("cache-exceeds-input");
+    if (row.output !== undefined && (row.reasoning ?? 0) > row.output)
+      row.warnings.push("reasoning-exceeds-output");
+    if (row.parent === null) order.push(row);
+    else children[row.parent - 1].push(row);
+  }
+  // Attach every metered span to its nearest metered ancestor, through any
+  // number of spans that do not carry token counters. One edge per child.
+  for (let i = 0; i < order.length; i++) {
+    const row = order[i];
+    const parent = rows[row.parent - 1];
+    row.depth = parent ? parent.depth + 1 : 0;
+    row.meteredParent = parent?.metered
+      ? parent.row
+      : (parent?.meteredParent ?? null);
+    if (row.metered && row.meteredParent !== null)
+      rows[row.meteredParent - 1].nearest.push(row.row);
+    for (const child of children[row.row - 1]) order.push(child);
+  }
+  const totals = blank(),
+    traces = [];
+  for (const row of rows) {
+    if (row.nearest.length) {
+      let input = 0,
+        output = 0;
+      let usable =
+        row.complete && !row.warnings.some((w) => w !== "same-counter-alias");
+      for (const childId of row.nearest) {
+        const child = rows[childId - 1];
+        if (
+          !child.complete ||
+          child.warnings.some((w) => w !== "same-counter-alias")
+        )
+          usable = false;
+        input = add(input, child.input);
+        output = add(output, child.output);
+      }
+      row.nearestTotals = { input, output };
+      row.candidate =
+        usable &&
+        row.input === input &&
+        row.output === output &&
+        add(input, output) > 0;
+    }
+    const trace = (traces[row.trace - 1] ??= { trace: row.trace, ...blank() });
+    accumulate(trace, row);
+    accumulate(totals, row);
+  }
+  if (!totals.metered)
+    throw new TraceError("No recognized GenAI token attributes.");
+  return { version: 1, totals, traces, rows };
+}
+
+/** Exclude only caller-selected exact matches. Indices are 1-based export positions. */
+function scenario(report, excluded) {
+  const ids = new Set(excluded);
+  let input = report.totals.input,
+    output = report.totals.output;
+  for (const id of ids) {
+    const row = report.rows[id - 1];
+    if (!Number.isSafeInteger(id) || !row?.candidate)
+      throw new TraceError("Only exact parent matches can be selected.");
+    input -= row.input;
+    output -= row.output;
+  }
+  return {
+    input,
+    output,
+    tokens: input + output,
+    excluded: [...ids].sort((a, b) => a - b),
+  };
+}
+
+/** Rebuild the usage topology with synthetic identifiers and no arbitrary fields. */
+function fixture(report) {
+  const hex = (n, len) => n.toString(16).padStart(len, "0");
+  const attrs = [
+    ["input", "input_tokens"],
+    ["output", "output_tokens"],
+    ["cacheRead", "cache_read.input_tokens"],
+    ["cacheWrite", "cache_creation.input_tokens"],
+    ["reasoning", "reasoning.output_tokens"],
+  ];
+  const spans = report.rows.map((row) => {
+    const attributes = [];
+    const push = (suffix, n) =>
+      attributes.push({
+        key: "gen_ai.usage." + suffix,
+        value: { intValue: String(n) },
+      });
+    for (const [key, suffix] of attrs)
+      if (row[key] !== undefined) push(suffix, row[key]);
+    if (row.inputAlias) push("prompt_tokens", row.input);
+    if (row.outputAlias) push("completion_tokens", row.output);
+    const parent = row.orphan ? report.rows.length + row.row : row.parent;
+    return {
+      traceId: hex(row.trace, 32),
+      spanId: hex(row.row, 16),
+      ...(parent ? { parentSpanId: hex(parent, 16) } : {}),
+      name: "Synthetic span " + row.row,
+      attributes,
+    };
+  });
+  return { resourceSpans: [{ scopeSpans: [{ spans }] }] };
+}
+
+const $ = (id) => document.getElementById(id);
+const number = (n) => (n === undefined ? "—" : n.toLocaleString("en-US"));
+const elem = (tag, text, cls = "") => {
+  const x = document.createElement(tag);
+  x.className = cls;
+  x.textContent = text;
+  return x;
+};
+const text = (id, value) => {
+  $(id).textContent = value;
+};
+const labels = {
+  "partial-usage":
+    "Input or output is missing. Only supplied counters contribute to sums.",
+  "missing-parent": "The parent is absent from this trace.",
+  "same-counter-alias": "Matching legacy and current names count once.",
+  "cache-exceeds-input":
+    "Cache reads and writes sum to more than reported input.",
+  "reasoning-exceeds-output": "Reasoning exceeds reported output.",
+};
+let report,
+  tree,
+  filtered,
+  focusRow,
+  excluded,
+  mode,
+  page,
+  serial = 0;
+function load(data, example) {
+  report = audit(data);
+  excluded = new Set();
+  mode = "every";
+  page = 0;
+  const kids = report.rows.map(() => []);
+  const roots = [];
+  for (const row of report.rows) {
+    if (row.parent === null) roots.push(row);
+    else kids[row.parent - 1].push(row);
+  }
+  tree = [];
+  const pending = roots.reverse();
+  while (pending.length) {
+    const row = pending.pop();
+    tree.push(row);
+    const list = kids[row.row - 1];
+    for (let k = list.length - 1; k >= 0; k--) pending.push(list[k]);
+  }
+  focusRow =
+    tree.find((x) => x.candidate) ||
+    tree.find((x) => x.warnings.length) ||
+    tree[0];
+  $("trace").replaceChildren(new Option("All traces", "0"));
+  if (report.traces.length <= 500) {
+    for (const trace of report.traces)
+      $("trace").add(new Option("Trace " + trace.trace, trace.trace));
+  }
+  $("trace").hidden = report.traces.length === 1 || report.traces.length > 500;
+  text("source", example ? "Synthetic example" : "Local file · OTLP JSON");
+  $("view").hidden = false;
+  $("error").hidden = true;
+  refresh(true);
+}
+function refresh(reveal = false) {
+  const id = Number($("trace").value);
+  filtered = tree.filter(
+    (r) =>
+      (!id || r.trace === id) &&
+      (mode === "every" ||
+        (mode === "matches" && r.candidate) ||
+        (mode === "issues" && r.warnings.length)),
+  );
+  const index = filtered.indexOf(focusRow);
+  if (index < 0) focusRow = filtered[0];
+  if (reveal) page = Math.max(0, Math.floor(index / 12));
+  draw();
+}
+function draw() {
+  const t = report.totals;
+  const result = scenario(report, excluded);
+  for (const [id, n] of [
+    ["all", t.withSubsets],
+    ["reported", t.reported],
+    ["adjusted", result.tokens],
+  ]) {
+    text(id, number(n));
+    $(id).classList.toggle("long", number(n).length > 10);
+  }
+  text(
+    "double",
+    number(t.withSubsets - t.reported) + " from cache and reasoning subsets",
+  );
+  text(
+    "split",
+    number(t.input) +
+      " in + " +
+      number(t.output) +
+      " out" +
+      (t.partial ? " · Partial" : ""),
+  );
+  text(
+    "choice",
+    excluded.size + " of " + t.candidates + " possible rollups excluded",
+  );
+  text(
+    "counts",
+    number(t.spans) +
+      " spans · " +
+      number(t.metered) +
+      " with usage · " +
+      number(t.warnings) +
+      " flagged",
+  );
+  for (const id of ["every", "matches", "issues"])
+    $(id).setAttribute("aria-pressed", id === mode);
+  const start = page * 12;
+  $("rows").replaceChildren();
+  for (const row of filtered.slice(start, start + 12)) {
+    const btn = elem("button", "", "cols");
+    btn.dataset.id = row.row;
+    btn.setAttribute("aria-pressed", focusRow === row);
+    const tag = elem("span", "");
+    if (row.depth) {
+      const branch = elem("span", row.depth > 4 ? "⋯" : "└", "branch");
+      branch.style.marginLeft = Math.min(3, row.depth - 1) * 0.6 + "em";
+      tag.append(branch);
+    }
+    tag.append("#" + row.row);
+    let signal = row.metered ? "Usage" : "No usage",
+      color = "muted";
+    if (row.warnings.length) {
+      signal = "Warning";
+      color = "warn";
+    }
+    if (row.candidate) {
+      signal = excluded.has(row.row) ? "Excluded" : "Match";
+      color = excluded.has(row.row) ? "muted" : "ok";
+    }
+    btn.append(
+      tag,
+      elem("span", number(row.input)),
+      elem("span", number(row.output)),
+      elem("span", signal, "signal " + color),
+    );
+    btn.onclick = () => {
+      focusRow = row;
+      draw();
+      if (innerWidth <= 760)
+        document
+          .querySelector(".inspector")
+          .scrollIntoView({ block: "nearest" });
+    };
+    $("rows").append(btn);
+  }
+  if (!filtered.length)
+    $("rows").append(elem("p", "No spans match this filter."));
+  $("paging").hidden = filtered.length <= 12;
+  text("range", page + 1 + " / " + Math.ceil(filtered.length / 12));
+  $("prev").disabled = !page;
+  $("next").disabled = start + 12 >= filtered.length;
+  $("clear").disabled = !excluded.size;
+  $("simulate").disabled = t.candidates === excluded.size;
+  inspect();
+}
+function go(id) {
+  focusRow = report.rows[id - 1];
+  mode = "every";
+  refresh(true);
+}
+function inspect() {
+  const x = focusRow;
+  $("proof").replaceChildren();
+  $("values").replaceChildren();
+  $("toggle").hidden = !x?.candidate;
+  if (!x) {
+    text("current", "No selection");
+    text("position", "");
+    text("why", "Choose another filter to inspect a span.");
+    return;
+  }
+  text("current", "Span #" + x.row);
+  text("position", "Trace " + x.trace);
+  const comments = x.warnings.map((key) => labels[key]);
+  if (x.candidate)
+    comments.unshift(
+      "Both counts match the nearest metered descendants. This could be a parent reporting their combined usage.",
+    );
+  if (!comments.length)
+    comments.push(
+      !x.metered
+        ? "No usage recorded on this span. Matching continues through it."
+        : x.nearest.length
+          ? "No eligible match on both counters. Keep this span in the sum."
+          : "No metered descendants. This span stays in the sum.",
+    );
+  text("why", comments.join(" "));
+  if (x.parent !== null) {
+    const parent = elem("button", "↑ Parent #" + x.parent);
+    parent.onclick = () => go(x.parent);
+    $("proof").append(parent);
+  }
+  if (x.nearest.length) {
+    const n = x.nearestTotals;
+    $("proof").append(
+      elem(
+        "p",
+        x.nearest.length +
+          " nearest · " +
+          number(n.input) +
+          " in / " +
+          number(n.output) +
+          " out",
+      ),
+    );
+    for (const id of x.nearest.slice(0, 15)) {
+      const b = elem("button", "#" + id);
+      b.onclick = () => go(id);
+      $("proof").append(b);
+    }
+    if (x.nearest.length > 15)
+      $("proof").append(
+        elem("p", "Showing 15 links. See report JSON for all rows."),
+      );
+  }
+  for (const [k, v] of [
+    ["Input", x.input],
+    ["Cache read", x.cacheRead],
+    ["Cache write", x.cacheWrite],
+    ["Output", x.output],
+    ["Reasoning", x.reasoning],
+  ]) {
+    if (v === undefined) continue;
+    const box = elem("div", "", "kv");
+    box.append(elem("span", k), elem("b", number(v)));
+    $("values").append(box);
+  }
+  text(
+    "toggle",
+    excluded.has(x.row)
+      ? "Restore #" + x.row
+      : "Exclude #" + x.row + " in scenario",
+  );
+}
+function save(data, name) {
+  const link = document.createElement("a");
+  const object = URL.createObjectURL(
+    new Blob([JSON.stringify(data)], { type: "application/json" }),
+  );
+  link.href = object;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(object), 5000);
+}
+$("toggle").onclick = () => {
+  if (!focusRow?.candidate) return;
+  const id = focusRow.row;
+  if (excluded.has(id)) excluded.delete(id);
+  else excluded.add(id);
+  draw();
+};
+$("simulate").onclick = () => {
+  excluded = new Set(tree.filter((x) => x.candidate).map((x) => x.row));
+  draw();
+};
+$("clear").onclick = () => {
+  excluded.clear();
+  draw();
+};
+$("report").onclick = () =>
+  save(
+    { ...report, scenario: scenario(report, excluded) },
+    "trace-token-report.json",
+  );
+$("fixture").onclick = () => save(fixture(report), "token-fixture.json");
+$("next").onclick = () => {
+  page++;
+  focusRow = filtered[page * 12];
+  draw();
+};
+$("prev").onclick = () => {
+  page--;
+  focusRow = filtered[page * 12];
+  draw();
+};
+$("trace").onchange = () => {
+  page = 0;
+  focusRow = null;
+  refresh();
+};
+for (const id of ["every", "matches", "issues"])
+  $(id).onclick = () => {
+    mode = id;
+    page = 0;
+    refresh(true);
+  };
+async function openFile(file) {
+  if (!file) return;
+  const ticket = ++serial;
+  $("view").hidden = true;
+  try {
+    if (file.size > 32 * 1024 * 1024)
+      throw new TraceError("File exceeds 32 MiB.");
+    const data = new TextDecoder("utf-8", { fatal: true }).decode(
+      await file.arrayBuffer(),
+    );
+    if (ticket === serial) load(data, false);
+  } catch (error) {
+    if (ticket !== serial) return;
+    text("source", "No file loaded");
+    text(
+      "error",
+      error instanceof TraceError
+        ? error.message
+        : "Unable to open this UTF-8 file.",
+    );
+    $("error").hidden = false;
+  }
+}
+$("upload").onchange = (e) => {
+  openFile(e.target.files[0]);
+  e.target.value = "";
+};
+$("reset").onclick = () => {
+  serial++;
+  load(JSON.stringify(demo), true);
+};
+document.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  $("drop").classList.add("drag");
+});
+document.addEventListener("dragleave", () => {
+  $("drop").classList.remove("drag");
+});
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  $("drop").classList.remove("drag");
+  openFile(e.dataTransfer.files[0]);
+});
+load(JSON.stringify(demo), true);
+
+})();</script>
+</body>
+</html>

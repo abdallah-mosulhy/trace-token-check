@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Trace Token Check · Local OTLP inspector</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="shell bar">
+<div class="brand"><svg width="33" height="33" viewBox="0 0 34 34" fill="none" aria-hidden="true"><g stroke="#fb9870" stroke-width="3" stroke-linecap="round"><path d="M6 6v14q0 6 6 6h12M6 13h18"/><circle cx="26" cy="13" r="3"/><circle cx="26" cy="26" r="3"/></g></svg>Trace Token Check</div>
+<nav><span>Local processing</span><a href="https://github.com/abdallah-mosulhy/trace-token-check">GitHub ↗</a></nav></div></header>
+<main class="shell">
+<div id="drop">
+<div class="headline"><div><div class="kicker" id="source">SYNTHETIC EXAMPLE</div><h1>Where did the tokens go?</h1>
+<p>Inspect nested agent calls and test what happens when you count each layer.</p></div>
+<div class="buttons"><button id="reset">Example</button><label class="file">Open OTLP file<input id="upload" type="file" accept=".ndjson,.json,.jsonl,application/json"></label></div></div>
+<p id="hint">Drop OTLP JSON or NDJSON here · 32 MiB max · Files stay in this tab</p>
+</div>
+<div id="error" role="alert" hidden></div>
+<div id="view">
+<div class="totals">
+<section><div class="kicker">All counters added</div><strong id="all"></strong><p id="double"></p></section>
+<section><div class="kicker">Input + output</div><strong id="reported"></strong><p id="split"></p></section>
+<section class="what"><div class="kicker">Your scenario</div><strong id="adjusted" aria-live="polite"></strong><p id="choice"></p></section>
+</div>
+<div class="caption"><span id="counts"></span><span>Equal counts can be coincidental. Verify each parent before excluding it.</span></div>
+<div class="grid">
+<section class="tree">
+<div class="row"><h2>Span tree</h2><select id="trace" aria-label="Filter traces"></select></div>
+<div id="filters"><button id="every">All spans</button><button id="matches">Parent matches</button><button id="issues">Warnings</button></div>
+<div class="cols labels"><span>Span</span><span>Input</span><span>Output</span><span>Signal</span></div>
+<div id="rows"></div>
+<div class="row paging" id="paging" hidden><button id="prev">Previous</button><span id="range"></span><button id="next">Next</button></div>
+</section>
+<section class="inspector">
+<div class="row"><h2 id="current"></h2><span id="position"></span></div>
+<div id="why"></div>
+<div id="proof"></div>
+<div id="values"></div>
+<button id="toggle" hidden>Exclude parent</button>
+<div class="actions"><button id="simulate">Try all matches</button><button id="clear">Clear</button></div>
+<p class="note">The scenario changes the sum across every trace. Your file stays unchanged.</p>
+</section>
+</div>
+<section class="export">
+<div><h2>Build a smaller bug report</h2><p>Download a minimal fixture with generated IDs, the span structure and token counts. Review these details before sharing.</p></div>
+<div class="buttons"><button id="report">Report JSON</button><button id="fixture">OTLP fixture ↓</button></div>
+</section>
+</div>
+<footer>Cache reads and writes normally sit inside input tokens. Reasoning normally sits inside output. A partial trace can distort any sum. No price or billing estimate. <a href="https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/">OpenTelemetry conventions ↗</a></footer>
+</main>
+<script>/*LOGIC*/</script>
+</body>
+</html>
