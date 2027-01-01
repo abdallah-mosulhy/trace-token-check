@@ -1,8 +1,10 @@
-# Trace Token Check
+# Trace Token Check · OpenTelemetry token accounting for AI agents
 
 **Did the model use those tokens twice, or did two layers report the same call?** Open an OpenTelemetry GenAI trace, inspect the math, and export a minimal reproduction with synthetic identifiers.
 
-[Try the interactive trace](https://abdallah-mosulhy.github.io/trace-token-check/) · [Download the offline viewer](https://github.com/abdallah-mosulhy/trace-token-check/releases/latest/download/trace-token-check.html) · [CLI and Skill](https://github.com/abdallah-mosulhy/trace-token-check/releases/latest) · [العربية](README.ar.md)
+[Try the interactive trace](https://abdallah-mosulhy.github.io/trace-token-check/) · [Download the offline viewer](https://github.com/abdallah-mosulhy/trace-token-check/releases/latest/download/trace-token-check.html) · [CLI and Skill](https://github.com/abdallah-mosulhy/trace-token-check/releases/latest) · [العربية](README.ar.md) · [More examples](https://abdallah-mosulhy.github.io/kitfold-html/examples.html)
+
+[![Wrapper reports 90 → Children report 40 + 50 → Check double count](walkthrough.gif)](https://abdallah-mosulhy.github.io/trace-token-check/)
 
 No collector, account, model call or runtime package required. The entire browser viewer fits in one HTML file. The CLI runs on Node.js 20+.
 
@@ -101,3 +103,8 @@ node interop.cjs
 For the older SDK, use a separate checkout with `@opentelemetry/api@1.9.0`, `@opentelemetry/sdk-trace-base@2.5.0` and `@opentelemetry/otlp-transformer@0.211.0`, then run `node interop.cjs --legacy`. Both tests serialize three in-memory spans without a network collector. With Playwright and its browsers installed, `node browser.cjs` checks the viewer in Chromium, Firefox and WebKit.
 
 Inspired by public reports of [nested trace totals](https://github.com/loongsuite/dsh-plugin/issues/3), [cache usage](https://github.com/langfuse/codex-observability-plugin/issues/22) and [reasoning token counts](https://github.com/langfuse/langfuse/issues/11244). These reports illustrate possible instrumentation mismatches. Check the versions you use.
+
+## Related tools
+
+- [Route Label Test](https://github.com/abdallah-mosulhy/route-label-test) — Find route labels that split one endpoint across different IDs.
+- [Batch Contract Replay](https://github.com/abdallah-mosulhy/batch-contract-replay) — Test a new response schema on saved batches without model calls.
